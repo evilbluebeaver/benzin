@@ -64,10 +64,10 @@
 use std::pin::Pin;
 
 use diesel::{
+    ConnectionResult, QueryResult,
     backend::Backend,
     query_builder::{AsQuery, QueryFragment, QueryId},
     row::Row,
-    ConnectionResult, QueryResult,
 };
 use futures_util::Stream;
 
@@ -90,7 +90,6 @@ pub use self::mysql::AsyncMysqlConnection;
 pub use self::pg::AsyncPgConnection;
 #[doc(inline)]
 pub use self::run_query_dsl::*;
-
 pub use self::test_connection::TestConnection;
 
 /// A basic trait for executing queries
@@ -168,9 +167,9 @@ pub trait AsyncConnection: AsyncExecute {
 /// Allows to execute queries inside a transaction.
 /// Can be implemented for specific AsyncConnection (if transactions is supported)
 /// as well as for specific AsyncTransaction (if nesting of transactions is supported).
-pub trait AsyncTransactional {
+pub trait AsyncTransactional: Send {
     /// The associated transaction type for this connection
-    type Transaction<'a>: AsyncTransaction
+    type Transaction<'a>: AsyncTransaction + Send
     where
         Self: 'a;
 
@@ -309,13 +308,16 @@ pub trait AsyncTransactional {
     fn transaction<'a, R, E, F>(
         &'a mut self,
         callback: F,
-    ) -> impl std::future::Future<Output = Result<R, E>>
+    ) -> impl std::future::Future<Output = Result<R, E>> + Send
     where
         F: for<'t> FnOnce(
-            &'t mut Self::Transaction<'a>,
-        )
-            -> Pin<Box<dyn std::future::Future<Output = Result<R, E>> + Send + 't>>,
-        E: From<diesel::result::Error>,
+                &'t mut Self::Transaction<'a>,
+            )
+                -> Pin<Box<dyn std::future::Future<Output = Result<R, E>> + Send + 't>>
+            + Send
+            + 'a,
+        E: From<diesel::result::Error> + Send,
+        R: Send,
     {
         async {
             let mut transaction = self.begin_transaction().await?;
