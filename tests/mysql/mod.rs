@@ -1,9 +1,9 @@
 use std::fmt::Debug;
 
-use benzin::*;
-use diesel::{prelude::*, QueryResult};
+use benzin::{RunQueryDsl, SaveChangesDsl, *};
+use diesel::{QueryResult, prelude::*};
 
-use crate::{users, User, UserForm};
+use crate::{User, UserForm, users};
 
 type TestConnection = AsyncMysqlConnection;
 

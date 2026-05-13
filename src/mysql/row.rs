@@ -3,14 +3,14 @@ use std::borrow::Cow;
 use diesel::{
     backend::Backend,
     mysql::{
-        data_types::{MysqlTime, MysqlTimestampType},
         Mysql, MysqlType, MysqlValue,
+        data_types::{MysqlTime, MysqlTimestampType},
     },
     row::{PartialRow, RowIndex, RowSealed},
 };
 use mysql_async::{
-    consts::{ColumnFlags, ColumnType},
     Column, Row, Value,
+    consts::{ColumnFlags, ColumnType},
 };
 
 pub struct MysqlRow(pub(super) Row);
@@ -109,11 +109,10 @@ impl<'a> diesel::row::Row<'a, Mysql> for MysqlRow {
                 };
                 Some(Cow::Owned(buffer))
             }
-            _t => {
-                let mut buffer = Vec::with_capacity(value.bin_len() as usize);
-                mysql_common::proto::MySerialize::serialize(value, &mut buffer);
-                Some(Cow::Owned(buffer))
-            }
+            Value::Int(v) => Some(Cow::Owned(v.to_le_bytes().to_vec())),
+            Value::UInt(v) => Some(Cow::Owned(v.to_le_bytes().to_vec())),
+            Value::Float(v) => Some(Cow::Owned(v.to_le_bytes().to_vec())),
+            Value::Double(v) => Some(Cow::Owned(v.to_le_bytes().to_vec())),
         };
         let field = MysqlField {
             value: buffer,
@@ -123,7 +122,10 @@ impl<'a> diesel::row::Row<'a, Mysql> for MysqlRow {
         Some(field)
     }
 
-    fn partial_row(&self, range: std::ops::Range<usize>) -> PartialRow<Self::InnerPartialRow> {
+    fn partial_row(
+        &'_ self,
+        range: std::ops::Range<usize>,
+    ) -> PartialRow<'_, Self::InnerPartialRow> {
         PartialRow::new(self, range)
     }
 }
