@@ -18,7 +18,7 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 tokio-postgres = { version = "0.7", optional = true}
 tokio = { version = "1.52", optional = true}
 mysql_async = { version = "0.36", optional = true, default-features = false, features = ["minimal", "derive"] }
-mysql_common = {version = "0.36", optional = true, default-features = false, features = ["frunk", "derive"]}
+mysql_common = {version = "0.37", optional = true, default-features = false, features = ["frunk", "derive"]}
 
 bb8 = {version = "0.9", optional = true}
 deadpool = {version = "0.13", optional = true, default-features = false, features = ["managed"] }
