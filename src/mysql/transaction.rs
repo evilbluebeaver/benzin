@@ -1,13 +1,13 @@
 use diesel::{
+    QueryResult,
     mysql::Mysql,
     query_builder::{AsQuery, QueryFragment, QueryId},
-    QueryResult,
 };
-use futures_util::{stream::BoxStream, StreamExt, TryStreamExt};
+use futures_util::{StreamExt, TryStreamExt, stream::BoxStream};
 use mysql_async::prelude::{Query, Queryable};
 
-use super::{cache::MysqlCache, row::MysqlRow, ErrorHelper};
-use crate::{stmt_cache::CachedStatement, AsyncExecute, AsyncTransaction};
+use super::{ErrorHelper, cache::MysqlCache, row::MysqlRow};
+use crate::{AsyncExecute, AsyncTransaction, stmt_cache::CachedStatement};
 
 /// A transaction on a MySql database.
 ///

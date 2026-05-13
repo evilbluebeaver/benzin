@@ -6,7 +6,7 @@
 //! * [bb8]
 use std::fmt;
 
-use futures_util::{future::BoxFuture, FutureExt};
+use futures_util::{FutureExt, future::BoxFuture};
 
 use crate::AsyncConnection;
 

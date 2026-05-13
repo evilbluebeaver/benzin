@@ -1,11 +1,11 @@
 use diesel::{
-    query_builder::{AsQuery, QueryFragment, QueryId},
     QueryResult,
+    query_builder::{AsQuery, QueryFragment, QueryId},
 };
-use futures_util::{stream::BoxStream, StreamExt, TryStreamExt};
+use futures_util::{StreamExt, TryStreamExt, stream::BoxStream};
 use tokio_postgres::{
-    types::{BorrowToSql, ToSql, Type},
     Error, Row, RowStream, Statement, ToStatement, Transaction,
+    types::{BorrowToSql, ToSql, Type},
 };
 
 use super::{

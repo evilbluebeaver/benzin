@@ -6,20 +6,20 @@
 
 use cache::PgCache;
 use diesel::{
-    query_builder::{AsQuery, IntoUpdateTarget, QueryFragment, QueryId},
     AsChangeset, ConnectionError, ConnectionResult, QueryResult,
+    query_builder::{AsQuery, IntoUpdateTarget, QueryFragment, QueryId},
 };
 use futures_util::stream::{BoxStream, StreamExt, TryStreamExt};
 use prepared_client::PreparedClient;
 use tokio_postgres::{
-    types::{BorrowToSql, ToSql, Type},
     Client, Error, Row, RowStream, Statement, ToStatement,
+    types::{BorrowToSql, ToSql, Type},
 };
 pub use transaction::AsyncPgTransaction;
 
 use self::{error_helper::ErrorHelper, row::PgRow};
 use crate::{
-    run_query_dsl::*, AsyncConnection, AsyncExecute, AsyncTransactional, UpdateAndFetchResults,
+    AsyncConnection, AsyncExecute, AsyncTransactional, UpdateAndFetchResults, run_query_dsl::*,
 };
 
 mod cache;

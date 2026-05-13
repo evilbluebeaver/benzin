@@ -1,10 +1,10 @@
 use diesel::{
+    QueryResult,
     connection::statement_cache::StatementCacheKey,
     mysql::{Mysql, MysqlQueryBuilder, MysqlType},
-    query_builder::{bind_collector::RawBytesBindCollector, QueryBuilder, QueryFragment, QueryId},
-    QueryResult,
+    query_builder::{QueryBuilder, QueryFragment, QueryId, bind_collector::RawBytesBindCollector},
 };
-use mysql_async::{prelude::Queryable, Statement};
+use mysql_async::{Statement, prelude::Queryable};
 
 use super::{ErrorHelper, ToSqlHelper};
 use crate::stmt_cache::{CachedStatement, PrepareCallback, StmtCache};

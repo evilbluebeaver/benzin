@@ -1,11 +1,12 @@
 use std::io::Write;
 
 use diesel::{
-    backend::{sql_dialect, Backend, DieselReserveSpecialization, SqlDialect, TrustedBackend},
+    AsChangeset, QueryResult,
+    backend::{Backend, DieselReserveSpecialization, SqlDialect, TrustedBackend, sql_dialect},
     deserialize::FromSql,
     query_builder::{
-        bind_collector::RawBytesBindCollector, AstPass, IntoUpdateTarget, LimitOffsetClause,
-        QueryBuilder, QueryFragment,
+        AstPass, IntoUpdateTarget, LimitOffsetClause, QueryBuilder, QueryFragment,
+        bind_collector::RawBytesBindCollector,
     },
     row::{Field, PartialRow, Row, RowIndex, RowSealed},
     serialize::ToSql,
@@ -13,15 +14,14 @@ use diesel::{
         BigInt, Binary, Date, Double, Float, HasSqlType, Integer, SmallInt, Text, Time, Timestamp,
         TypeMetadata,
     },
-    AsChangeset, QueryResult,
 };
 use futures_util::{
-    stream::{self, BoxStream},
     StreamExt,
+    stream::{self, BoxStream},
 };
 
 use super::{AsyncConnection, AsyncExecute, RunQueryDsl};
-use crate::{methods::LoadQuery, AsyncTransaction, AsyncTransactional, UpdateAndFetchResults};
+use crate::{AsyncTransaction, AsyncTransactional, UpdateAndFetchResults, methods::LoadQuery};
 
 /// A test connection that can be used to test the diesel API
 #[derive(Debug, Default)]

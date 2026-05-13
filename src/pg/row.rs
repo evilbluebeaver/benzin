@@ -4,7 +4,7 @@ use diesel::{
     backend::Backend,
     row::{Field, PartialRow, RowIndex, RowSealed},
 };
-use tokio_postgres::{types::Type, Row};
+use tokio_postgres::{Row, types::Type};
 
 pub struct PgRow {
     row: Row,

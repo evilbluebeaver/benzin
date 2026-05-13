@@ -3,8 +3,8 @@ mod bb8 {
     #[tokio::test]
     async fn test_basic_insert_and_load() {
         use benzin::{
-            pooled_connection::{bb8::Pool, AsyncDieselConnectionManager},
             RunQueryDsl,
+            pooled_connection::{AsyncDieselConnectionManager, bb8::Pool},
         };
         use diesel::prelude::*;
 
@@ -38,8 +38,8 @@ mod deadpool {
     #[tokio::test]
     async fn test_basic_insert_and_load() {
         use benzin::{
-            pooled_connection::{deadpool::Pool, AsyncDieselConnectionManager},
             RunQueryDsl,
+            pooled_connection::{AsyncDieselConnectionManager, deadpool::Pool},
         };
         use diesel::prelude::*;
 

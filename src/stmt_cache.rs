@@ -1,6 +1,6 @@
 use std::{collections::HashMap, hash::Hash};
 
-use diesel::{backend::Backend, connection::statement_cache::StatementCacheKey, QueryResult};
+use diesel::{QueryResult, backend::Backend, connection::statement_cache::StatementCacheKey};
 
 #[derive(Default)]
 pub struct StmtCache<DB: Backend, P> {

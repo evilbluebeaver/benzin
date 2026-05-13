@@ -7,22 +7,22 @@
 
 use cache::MysqlCache;
 use diesel::{
+    AsChangeset, QueryResult,
     associations::HasTable,
     mysql::Mysql,
     query_builder::{AsQuery, IntoUpdateTarget, QueryFragment, QueryId},
     result::{ConnectionError, ConnectionResult},
-    AsChangeset, QueryResult,
 };
-use futures_util::{stream::BoxStream, StreamExt, TryStreamExt};
+use futures_util::{StreamExt, TryStreamExt, stream::BoxStream};
 use mysql_async::{
-    prelude::{Query, Queryable, WithParams},
     Opts, OptsBuilder, TxOpts,
+    prelude::{Query, Queryable, WithParams},
 };
 pub use transaction::AsyncMysqlTransaction;
 
 use crate::{
-    stmt_cache::CachedStatement, AsyncConnection, AsyncExecute, AsyncTransactional, ExecuteDsl,
-    LoadQuery, RunQueryDsl, UpdateAndFetchResults,
+    AsyncConnection, AsyncExecute, AsyncTransactional, ExecuteDsl, LoadQuery, RunQueryDsl,
+    UpdateAndFetchResults, stmt_cache::CachedStatement,
 };
 
 mod cache;

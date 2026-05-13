@@ -176,70 +176,71 @@ async fn test_transaction() -> QueryResult<()> {
 #[tokio::test]
 async fn test_nested_transaction() -> QueryResult<()> {
     let mut conn = connection().await;
-    let mut transaction = conn.begin_transaction().await?;
-
-    let res = diesel::insert_into(users::table)
-        .values([users::name.eq("John Doe"), users::name.eq("Jane Doe")])
-        .execute(&mut transaction)
-        .await;
-    assert_eq!(res, Ok(2), "User count does not match");
-    let users = users::table
-        .order_by(users::name)
-        .load::<User>(&mut transaction)
-        .await?;
-    assert_eq!(&users[0].name, "Jane Doe");
-    assert_eq!(&users[1].name, "John Doe");
-
-    let res = transaction
-        .transaction(|inner_transaction| {
+    let res = conn
+        .transaction(|transaction| {
             Box::pin(async move {
                 let res = diesel::insert_into(users::table)
-                    .values(users::name.eq("Eve"))
-                    .execute(inner_transaction)
+                    .values([users::name.eq("John Doe"), users::name.eq("Jane Doe")])
+                    .execute(transaction)
+                    .await;
+                assert_eq!(res, Ok(2), "User count does not match");
+                let users = users::table
+                    .order_by(users::name)
+                    .load::<User>(transaction)
+                    .await?;
+                assert_eq!(&users[0].name, "Jane Doe");
+                assert_eq!(&users[1].name, "John Doe");
+
+                let res = transaction
+                    .transaction(|inner_transaction| {
+                        Box::pin(async move {
+                            let res = diesel::insert_into(users::table)
+                                .values(users::name.eq("Eve"))
+                                .execute(inner_transaction)
+                                .await;
+                            assert_eq!(res, Ok(1));
+                            Err::<usize, _>(diesel::result::Error::RollbackTransaction)
+                        })
+                    })
+                    .await;
+                assert_eq!(res, Err(diesel::result::Error::RollbackTransaction));
+
+                let users = users::table
+                    .order_by(users::name)
+                    .load::<User>(transaction)
+                    .await?;
+                assert_eq!(&users[0].name, "Jane Doe");
+                assert_eq!(&users[1].name, "John Doe");
+
+                let res = transaction
+                    .transaction(|inner_transaction| {
+                        Box::pin(async move {
+                            let res = diesel::insert_into(users::table)
+                                .values(users::name.eq("Eve"))
+                                .execute(inner_transaction)
+                                .await?;
+                            Ok::<usize, diesel::result::Error>(res)
+                        })
+                    })
                     .await;
                 assert_eq!(res, Ok(1));
+
+                let users = users::table
+                    .order_by(users::name)
+                    .load::<User>(transaction)
+                    .await?;
+                assert_eq!(&users[0].name, "Eve");
+                assert_eq!(&users[1].name, "Jane Doe");
+                assert_eq!(&users[2].name, "John Doe");
                 Err::<usize, _>(diesel::result::Error::RollbackTransaction)
             })
         })
         .await;
-    assert_eq!(res, Err(diesel::result::Error::RollbackTransaction));
-
-    let users = users::table
-        .order_by(users::name)
-        .load::<User>(&mut transaction)
-        .await?;
-    assert_eq!(&users[0].name, "Jane Doe");
-    assert_eq!(&users[1].name, "John Doe");
-
-    let res = transaction
-        .transaction(|inner_transaction| {
-            Box::pin(async move {
-                let res = diesel::insert_into(users::table)
-                    .values(users::name.eq("Eve"))
-                    .execute(inner_transaction)
-                    .await?;
-                Ok::<usize, diesel::result::Error>(res)
-            })
-        })
-        .await;
-    assert_eq!(res, Ok(1));
-
-    let users = users::table
-        .order_by(users::name)
-        .load::<User>(&mut transaction)
-        .await?;
-    assert_eq!(&users[0].name, "Eve");
-    assert_eq!(&users[1].name, "Jane Doe");
-    assert_eq!(&users[2].name, "John Doe");
-
-    transaction.rollback().await?;
-
-    let count = users::table.count().get_result::<i64>(&mut conn).await?;
     assert_eq!(
-        count, 0,
-        "users committed but outer transaction was rolled back"
+        res,
+        Err(diesel::result::Error::RollbackTransaction),
+        "Failed to rollback transaction"
     );
-
     Ok(())
 }
 

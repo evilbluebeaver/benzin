@@ -1,4 +1,4 @@
-use diesel::{result::DatabaseErrorKind, ConnectionError};
+use diesel::{ConnectionError, result::DatabaseErrorKind};
 use mysql_async::Error;
 
 pub(super) struct ErrorHelper(pub(super) Error);

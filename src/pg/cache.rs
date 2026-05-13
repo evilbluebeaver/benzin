@@ -1,12 +1,12 @@
 use diesel::{
+    QueryResult,
     connection::statement_cache::StatementCacheKey,
     pg::{Pg, PgMetadataCache, PgMetadataCacheKey, PgQueryBuilder, PgTypeMetadata},
     query_builder::{
-        bind_collector::RawBytesBindCollector, AsQuery, QueryBuilder, QueryFragment, QueryId,
+        AsQuery, QueryBuilder, QueryFragment, QueryId, bind_collector::RawBytesBindCollector,
     },
-    QueryResult,
 };
-use tokio_postgres::{types::ToSql, RowStream, Statement};
+use tokio_postgres::{RowStream, Statement, types::ToSql};
 
 use super::{
     error_helper::ErrorHelper, metadata::PgAsyncMetadataLookup, prepared_client::PreparedClient,

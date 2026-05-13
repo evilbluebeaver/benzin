@@ -1,7 +1,7 @@
 use diesel::{
-    associations::HasTable, query_builder::IntoUpdateTarget, result::QueryResult, AsChangeset,
+    AsChangeset, associations::HasTable, query_builder::IntoUpdateTarget, result::QueryResult,
 };
-use futures_util::{pin_mut, Future, Stream, StreamExt, TryFutureExt, TryStreamExt};
+use futures_util::{Future, Stream, StreamExt, TryFutureExt, TryStreamExt, pin_mut};
 pub use methods::{ExecuteDsl, LoadQuery};
 
 use crate::AsyncExecute;
@@ -40,7 +40,7 @@ pub mod methods {
     {
         /// Execute this command
         fn execute(query: Self, conn: &mut Conn)
-            -> impl Future<Output = QueryResult<usize>> + Send;
+        -> impl Future<Output = QueryResult<usize>> + Send;
     }
 
     impl<Conn, DB, T> ExecuteDsl<Conn, DB> for T

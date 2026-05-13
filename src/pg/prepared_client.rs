@@ -1,7 +1,7 @@
-use diesel::{pg::PgTypeMetadata, QueryResult};
+use diesel::{QueryResult, pg::PgTypeMetadata};
 use tokio_postgres::{
-    types::{BorrowToSql, ToSql, Type},
     Error, Row, RowStream, Statement, ToStatement,
+    types::{BorrowToSql, ToSql, Type},
 };
 
 use super::error_helper::ErrorHelper;
