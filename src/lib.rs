@@ -61,8 +61,6 @@
 
 #![warn(missing_docs)]
 
-use std::pin::Pin;
-
 use diesel::{
     ConnectionResult, QueryResult,
     backend::Backend,
@@ -206,7 +204,7 @@ pub trait AsyncTransactional: Send {
     /// # async fn run_test() -> QueryResult<()> {
     /// #     use schema::users::dsl::*;
     /// #     let mut conn = TestConnection::default();
-    /// conn.transaction(|transaction| Box::pin(async move {
+    /// conn.transaction(async |transaction| {
     /// # transaction.expected_return_count(1);
     ///     diesel::insert_into(users)
     ///         .values(name.eq("Ruby"))
@@ -219,9 +217,9 @@ pub trait AsyncTransactional: Send {
     ///     let all_names = users.select(name).load::<String>(transaction).await?;
     ///     assert_eq!(vec!["Sean", "Tess", "Ruby"], all_names);
     ///     Ok::<(), Error>(())
-    /// })).await;
+    /// }).await;
     ///
-    /// conn.transaction(|transaction| Box::pin(async move {
+    /// conn.transaction(async |transaction| {
     /// # transaction.expected_return_count(1);
     ///     diesel::insert_into(users)
     ///         .values(name.eq("Pascal"))
@@ -238,7 +236,7 @@ pub trait AsyncTransactional: Send {
     ///     // If we want to roll back the transaction, but don't have an
     ///     // actual error to return, we can return `RollbackTransaction`.
     ///     Err::<(), Error>(Error::RollbackTransaction)
-    /// })).await;
+    /// }).await;
     ///
     /// # conn.expected_load(vec![vec![String::from("Sean")],
     /// #                                vec![String::from("Tess")],
@@ -266,15 +264,15 @@ pub trait AsyncTransactional: Send {
     /// # async fn run_test() -> QueryResult<()> {
     /// #     use schema::users::dsl::*;
     /// #     let mut conn = TestConnection::default();
-    /// conn.transaction(|transaction| Box::pin(async move {
+    /// conn.transaction(async |transaction| {
     ///
-    ///     let res =transaction.transaction(|inner_transaction| Box::pin(async move {
+    ///     let res =transaction.transaction(async |inner_transaction| {
     /// # inner_transaction.expected_return_count(1);
     ///         diesel::insert_into(users)
     ///             .values(name.eq("Ruby"))
     ///             .execute(inner_transaction)
     ///             .await?;
-    ///         Ok::<(), Error>(())})).await;
+    ///         Ok::<(), Error>(())}).await;
     ///     assert_eq!(res, Ok(()));
     /// # transaction.expected_load(vec![vec![String::from("Sean")],
     /// #                                vec![String::from("Tess")],
@@ -282,13 +280,13 @@ pub trait AsyncTransactional: Send {
     ///     let all_names = users.select(name).load::<String>(transaction).await?;
     ///     assert_eq!(vec!["Sean", "Tess", "Ruby"], all_names);
     ///
-    ///     let res = transaction.transaction(|inner_transaction| Box::pin(async move {
+    ///     let res = transaction.transaction(async |inner_transaction| {
     /// # inner_transaction.expected_return_count(1);
     ///         diesel::insert_into(users)
     ///             .values(name.eq("Pascal"))
     ///             .execute(inner_transaction)
     ///             .await?;
-    ///         Err::<(), Error>(Error::RollbackTransaction)})).await;
+    ///         Err::<(), Error>(Error::RollbackTransaction)}).await;
     ///     assert_eq!(res, Err(Error::RollbackTransaction));
     /// # transaction.expected_load(vec![vec![String::from("Sean")],
     /// #                                vec![String::from("Tess")],
@@ -296,7 +294,7 @@ pub trait AsyncTransactional: Send {
     ///     let all_names = users.select(name).load::<String>(transaction).await?;
     ///     assert_eq!(vec!["Sean", "Tess", "Ruby"], all_names);
     ///     Err::<(), Error>(Error::RollbackTransaction)
-    /// })).await;
+    /// }).await;
     ///
     /// # conn.expected_load(vec![vec![String::from("Sean")],
     /// #                         vec![String::from("Tess")]]);
@@ -308,22 +306,40 @@ pub trait AsyncTransactional: Send {
     fn transaction<'a, R, E, F>(
         &'a mut self,
         callback: F,
-    ) -> impl std::future::Future<Output = Result<R, E>> + Send
+    ) -> impl Future<Output = Result<R, E>> + Send
     where
-        F: for<'t> FnOnce(
-                &'t mut Self::Transaction<'a>,
-            )
-                -> Pin<Box<dyn std::future::Future<Output = Result<R, E>> + Send + 't>>
+        for<'t> F: AsyncFnOnce(&'t mut Self::Transaction<'a>) -> Result<R, E>
+            + AsyncFunc<&'t mut Self::Transaction<'a>, Result<R, E>>
             + Send
             + 'a,
         E: From<diesel::result::Error> + Send,
         R: Send,
     {
-        async {
+        async move {
             let mut transaction = self.begin_transaction().await?;
             let res = callback(&mut transaction).await?;
             transaction.commit().await?;
             Ok(res)
         }
     }
+}
+
+/// Helper trait that exposes the concrete future type of an async callable.
+///
+/// This is used to express trait bounds for callbacks passed to transaction
+/// helpers where both `AsyncFnOnce` semantics and additional bounds (for
+/// example `Send`) are required for the produced future.
+pub trait AsyncFunc<T, R>:
+    AsyncFnOnce(T) -> R + FnOnce(T) -> <Self as AsyncFunc<T, R>>::Fut + Send
+{
+    /// The future returned by calling this function.
+    type Fut: Future<Output = R> + Send;
+}
+
+impl<F, T, Fut, R> AsyncFunc<T, R> for F
+where
+    F: AsyncFnOnce(T) -> R + FnOnce(T) -> Fut + Send,
+    Fut: Future<Output = R> + Send,
+{
+    type Fut = Fut;
 }

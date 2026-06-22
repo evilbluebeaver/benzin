@@ -112,21 +112,19 @@ async fn test_update() -> QueryResult<()> {
 async fn test_transaction() -> QueryResult<()> {
     let mut conn = connection().await;
     let res = conn
-        .transaction(|transaction| {
-            Box::pin(async move {
-                let res = diesel::insert_into(users::table)
-                    .values([users::name.eq("John Doe"), users::name.eq("Jane Doe")])
-                    .execute(transaction)
-                    .await;
-                assert_eq!(res, Ok(2), "User count does not match");
-                let users = users::table
-                    .order_by(users::name)
-                    .load::<User>(transaction)
-                    .await?;
-                assert_eq!(&users[0].name, "Jane Doe");
-                assert_eq!(&users[1].name, "John Doe");
-                Err::<(), _>(diesel::result::Error::RollbackTransaction)
-            })
+        .transaction(async move |transaction| {
+            let res = diesel::insert_into(users::table)
+                .values([users::name.eq("John Doe"), users::name.eq("Jane Doe")])
+                .execute(transaction)
+                .await;
+            assert_eq!(res, Ok(2), "User count does not match");
+            let users = users::table
+                .order_by(users::name)
+                .load::<User>(transaction)
+                .await?;
+            assert_eq!(&users[0].name, "Jane Doe");
+            assert_eq!(&users[1].name, "John Doe");
+            Err::<(), _>(diesel::result::Error::RollbackTransaction)
         })
         .await;
     assert_eq!(
