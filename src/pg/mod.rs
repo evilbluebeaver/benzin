@@ -80,6 +80,7 @@ impl AsyncExecute for AsyncPgConnection {
 }
 
 impl AsyncTransactional for AsyncPgConnection {
+    type Backend = diesel::pg::Pg;
     type Transaction<'a>
         = AsyncPgTransaction<'a>
     where

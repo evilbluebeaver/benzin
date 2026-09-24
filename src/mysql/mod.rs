@@ -9,7 +9,6 @@ use cache::MysqlCache;
 use diesel::{
     AsChangeset, QueryResult,
     associations::HasTable,
-    mysql::Mysql,
     query_builder::{AsQuery, IntoUpdateTarget, QueryFragment, QueryId},
     result::{ConnectionError, ConnectionResult},
 };
@@ -50,7 +49,7 @@ pub struct AsyncMysqlConnection {
 impl AsyncExecute for AsyncMysqlConnection {
     type Stream<'conn> = BoxStream<'conn, QueryResult<MysqlRow>>;
     type Row<'conn> = MysqlRow;
-    type Backend = Mysql;
+    type Backend = diesel::mysql::Mysql;
 
     async fn batch_execute(&mut self, query: &str) -> diesel::QueryResult<()> {
         Ok(self
@@ -167,6 +166,7 @@ impl AsyncConnection for AsyncMysqlConnection {
 }
 
 impl AsyncTransactional for AsyncMysqlConnection {
+    type Backend = diesel::mysql::Mysql;
     type Transaction<'a>
         = AsyncMysqlTransaction<'a>
     where

@@ -166,8 +166,10 @@ pub trait AsyncConnection: AsyncExecute {
 /// Can be implemented for specific AsyncConnection (if transactions is supported)
 /// as well as for specific AsyncTransaction (if nesting of transactions is supported).
 pub trait AsyncTransactional: Send {
+    /// The backend this type connects to
+    type Backend: Backend;
     /// The associated transaction type for this connection
-    type Transaction<'a>: AsyncTransaction + Send
+    type Transaction<'a>: AsyncTransaction + AsyncExecute<Backend = Self::Backend> + Send
     where
         Self: 'a;
 

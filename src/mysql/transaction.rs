@@ -1,6 +1,5 @@
 use diesel::{
     QueryResult,
-    mysql::Mysql,
     query_builder::{AsQuery, QueryFragment, QueryId},
 };
 use futures_util::{StreamExt, TryStreamExt, stream::BoxStream};
@@ -27,7 +26,7 @@ impl AsyncExecute for AsyncMysqlTransaction<'_> {
         = MysqlRow
     where
         Self: 'conn;
-    type Backend = Mysql;
+    type Backend = diesel::mysql::Mysql;
 
     async fn batch_execute(&mut self, query: &str) -> diesel::QueryResult<()> {
         Ok(self

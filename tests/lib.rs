@@ -15,6 +15,7 @@ diesel::table! {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Debug, PartialEq, Queryable, Selectable)]
 struct User {
     id: i32,

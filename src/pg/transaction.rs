@@ -41,6 +41,7 @@ impl AsyncTransactional for AsyncPgTransaction<'_> {
         = AsyncPgTransaction<'a>
     where
         Self: 'a;
+    type Backend = diesel::pg::Pg;
     async fn begin_transaction(&mut self) -> QueryResult<Self::Transaction<'_>> {
         let transaction = self.transaction.transaction().await.map_err(ErrorHelper)?;
         let transaction = AsyncPgTransaction::new(transaction, self.cache);

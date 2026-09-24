@@ -332,12 +332,14 @@ impl AsyncExecute for TestTransaction {
 
 impl AsyncTransactional for TestConnection {
     type Transaction<'a> = TestTransaction;
+    type Backend = TestBackend;
     async fn begin_transaction(&mut self) -> QueryResult<Self::Transaction<'_>> {
         Ok(TestTransaction::default())
     }
 }
 
 impl AsyncTransactional for TestTransaction {
+    type Backend = TestBackend;
     type Transaction<'a> = TestTransaction;
     async fn begin_transaction(&mut self) -> QueryResult<Self::Transaction<'_>> {
         Ok(TestTransaction::default())
