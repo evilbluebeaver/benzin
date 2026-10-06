@@ -1,6 +1,6 @@
 [package]
 name = "benzin"
-version = "0.6.0"
+version = "0.7.0"
 authors = ["Kirill Kindiuk <evilbluebeaver@gmail.com>"]
 edition = "2024"
 autotests = false
