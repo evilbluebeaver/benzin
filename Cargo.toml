@@ -16,16 +16,16 @@ rust-version = "1.94.0"
 diesel = { version = "2.3", default-features = false, features = ["i-implement-a-third-party-backend-and-opt-into-breaking-changes"]}
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 tokio-postgres = { version = "0.7", optional = true}
-tokio = { version = "1.52", optional = true}
-mysql_async = { version = "0.36", optional = true, default-features = false, features = ["minimal", "derive"] }
-mysql_common = {version = "0.37", optional = true, default-features = false, features = ["frunk", "derive"]}
+tokio = { version = "1.53", optional = true}
+mysql_async = { version = "0.37", optional = true, default-features = false, features = ["minimal", "derive"] }
+mysql_common = {version = "0.38", optional = true, default-features = false, features = ["frunk", "derive"]}
 
 bb8 = {version = "0.9", optional = true}
 deadpool = {version = "0.13", optional = true, default-features = false, features = ["managed"] }
 thiserror = "2.0"
 
 [dev-dependencies]
-tokio = {version = "1.52", features = ["rt", "macros"]}
+tokio = {version = "1.53", features = ["rt", "macros"]}
 chrono = "0.4"
 diesel = { version = "2.3", default-features = false,  features = ["chrono"]}
 
