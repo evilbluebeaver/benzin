@@ -11,7 +11,7 @@ use tokio_postgres::{
 use super::{
     cache::PgCache, error_helper::ErrorHelper, prepared_client::PreparedClient, row::PgRow,
 };
-use crate::{AsyncExecute, AsyncTransaction, AsyncTransactional};
+use crate::{AsyncExecute, AsyncTransaction, AsyncTransactional, TransactionOptions};
 
 /// Implementation of `AsyncTransaction` for `tokio_postgres::Transaction`
 pub struct AsyncPgTransaction<'a> {
@@ -42,7 +42,10 @@ impl AsyncTransactional for AsyncPgTransaction<'_> {
     where
         Self: 'a;
     type Backend = diesel::pg::Pg;
-    async fn begin_transaction(&mut self) -> QueryResult<Self::Transaction<'_>> {
+    async fn begin_transaction(
+        &mut self,
+        _options: TransactionOptions,
+    ) -> QueryResult<Self::Transaction<'_>> {
         let transaction = self.transaction.transaction().await.map_err(ErrorHelper)?;
         let transaction = AsyncPgTransaction::new(transaction, self.cache);
         Ok(transaction)

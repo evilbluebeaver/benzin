@@ -79,6 +79,7 @@ mod run_query_dsl;
 #[allow(dead_code)]
 mod stmt_cache;
 mod test_connection;
+mod transaction;
 
 #[cfg(feature = "mysql")]
 #[doc(inline)]
@@ -88,7 +89,10 @@ pub use self::mysql::AsyncMysqlConnection;
 pub use self::pg::AsyncPgConnection;
 #[doc(inline)]
 pub use self::run_query_dsl::*;
-pub use self::test_connection::TestConnection;
+pub use self::{
+    test_connection::TestConnection,
+    transaction::{IsolationLevel, TransactionOptions, TransactionOptionsBuilder},
+};
 
 /// A basic trait for executing queries
 ///
@@ -179,6 +183,7 @@ pub trait AsyncTransactional: Send {
     /// Also it is possible to rollback the transaction manually if needed
     fn begin_transaction(
         &mut self,
+        options: TransactionOptions,
     ) -> impl std::future::Future<Output = QueryResult<Self::Transaction<'_>>> + Send;
 
     /// Executes the given function inside of a database transaction
@@ -196,7 +201,7 @@ pub trait AsyncTransactional: Send {
     /// ```rust
     /// # include!("doctest_setup.rs");
     /// use diesel::result::Error;
-    /// use benzin::{RunQueryDsl, AsyncConnection, AsyncTransactional};
+    /// use benzin::{AsyncConnection, AsyncTransactional, RunQueryDsl, TransactionOptions};
     ///
     /// # #[tokio::main(flavor = "current_thread")]
     /// # async fn main() {
@@ -256,7 +261,7 @@ pub trait AsyncTransactional: Send {
     /// ```rust
     /// # include!("doctest_setup.rs");
     /// use diesel::result::Error;
-    /// use benzin::{RunQueryDsl, AsyncConnection, AsyncTransactional};
+    /// use benzin::{AsyncConnection, AsyncTransactional, RunQueryDsl, TransactionOptions};
     ///
     /// # #[tokio::main(flavor = "current_thread")]
     /// # async fn main() {
@@ -268,7 +273,7 @@ pub trait AsyncTransactional: Send {
     /// #     let mut conn = TestConnection::default();
     /// conn.transaction(async |transaction| {
     ///
-    ///     let res =transaction.transaction(async |inner_transaction| {
+    ///     let res = transaction.transaction(async |inner_transaction| {
     /// # inner_transaction.expected_return_count(1);
     ///         diesel::insert_into(users)
     ///             .values(name.eq("Ruby"))
@@ -317,8 +322,27 @@ pub trait AsyncTransactional: Send {
         E: From<diesel::result::Error> + Send,
         R: Send,
     {
+        self.transaction_with_options(TransactionOptions::default(), callback)
+    }
+
+    /// Executes the given function inside a transaction with custom options.
+    ///
+    /// See [`AsyncTransactional::transaction`] for transaction semantics.
+    fn transaction_with_options<'a, R, E, F>(
+        &'a mut self,
+        options: TransactionOptions,
+        callback: F,
+    ) -> impl Future<Output = Result<R, E>> + Send
+    where
+        for<'t> F: AsyncFnOnce(&'t mut Self::Transaction<'a>) -> Result<R, E>
+            + AsyncFunc<&'t mut Self::Transaction<'a>, Result<R, E>>
+            + Send
+            + 'a,
+        E: From<diesel::result::Error> + Send,
+        R: Send,
+    {
         async move {
-            let mut transaction = self.begin_transaction().await?;
+            let mut transaction = self.begin_transaction(options).await?;
             let res = callback(&mut transaction).await?;
             transaction.commit().await?;
             Ok(res)

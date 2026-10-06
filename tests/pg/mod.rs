@@ -239,7 +239,9 @@ async fn test_nested_transaction() -> QueryResult<()> {
 #[tokio::test]
 async fn test_nested_transaction_flat() -> QueryResult<()> {
     let mut conn = connection().await;
-    let mut transaction = conn.begin_transaction().await?;
+    let mut transaction = conn
+        .begin_transaction(TransactionOptions::default())
+        .await?;
     let res = diesel::insert_into(users::table)
         .values([users::name.eq("John Doe"), users::name.eq("Jane Doe")])
         .execute(&mut transaction)
@@ -251,7 +253,9 @@ async fn test_nested_transaction_flat() -> QueryResult<()> {
         .await?;
     assert_eq!(&users[0].name, "Jane Doe");
     assert_eq!(&users[1].name, "John Doe");
-    let mut inner_transaction = transaction.begin_transaction().await?;
+    let mut inner_transaction = transaction
+        .begin_transaction(TransactionOptions::default())
+        .await?;
     let res = diesel::insert_into(users::table)
         .values(users::name.eq("Eve"))
         .execute(&mut inner_transaction)
@@ -259,7 +263,9 @@ async fn test_nested_transaction_flat() -> QueryResult<()> {
     assert_eq!(res, Ok(1));
     inner_transaction.rollback().await?;
 
-    let mut inner_transaction = transaction.begin_transaction().await?;
+    let mut inner_transaction = transaction
+        .begin_transaction(TransactionOptions::default())
+        .await?;
     let res = diesel::insert_into(users::table)
         .values(users::name.eq("Eve"))
         .execute(&mut inner_transaction)

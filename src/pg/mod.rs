@@ -19,7 +19,8 @@ pub use transaction::AsyncPgTransaction;
 
 use self::{error_helper::ErrorHelper, row::PgRow};
 use crate::{
-    AsyncConnection, AsyncExecute, AsyncTransactional, UpdateAndFetchResults, run_query_dsl::*,
+    AsyncConnection, AsyncExecute, AsyncTransactional, IsolationLevel, TransactionOptions,
+    UpdateAndFetchResults, run_query_dsl::*,
 };
 
 mod cache;
@@ -29,6 +30,17 @@ mod prepared_client;
 mod row;
 mod serialize;
 mod transaction;
+
+impl From<IsolationLevel> for tokio_postgres::IsolationLevel {
+    fn from(value: IsolationLevel) -> Self {
+        match value {
+            IsolationLevel::ReadUncommitted => Self::ReadUncommitted,
+            IsolationLevel::ReadCommitted => Self::ReadCommitted,
+            IsolationLevel::RepeatableRead => Self::RepeatableRead,
+            IsolationLevel::Serializable => Self::Serializable,
+        }
+    }
+}
 
 /// A connection to a PostgreSQL database.
 ///
@@ -85,8 +97,20 @@ impl AsyncTransactional for AsyncPgConnection {
         = AsyncPgTransaction<'a>
     where
         Self: 'a;
-    async fn begin_transaction(&mut self) -> QueryResult<Self::Transaction<'_>> {
-        let transaction = self.conn.transaction().await.map_err(ErrorHelper)?;
+    async fn begin_transaction(
+        &mut self,
+        options: TransactionOptions,
+    ) -> QueryResult<Self::Transaction<'_>> {
+        let mut transaction = self.conn.build_transaction();
+        if let Some(isolation_level) = options.isolation_level {
+            transaction = transaction.isolation_level(isolation_level.into());
+        }
+        let transaction = transaction
+            .read_only(options.read_only)
+            .deferrable(options.deferred)
+            .start()
+            .await
+            .map_err(ErrorHelper)?;
         let transaction = AsyncPgTransaction::new(transaction, &mut self.cache);
         Ok(transaction)
     }

@@ -21,7 +21,10 @@ use futures_util::{
 };
 
 use super::{AsyncConnection, AsyncExecute, RunQueryDsl};
-use crate::{AsyncTransaction, AsyncTransactional, UpdateAndFetchResults, methods::LoadQuery};
+use crate::{
+    AsyncTransaction, AsyncTransactional, TransactionOptions, UpdateAndFetchResults,
+    methods::LoadQuery,
+};
 
 /// A test connection that can be used to test the diesel API
 #[derive(Debug, Default)]
@@ -333,7 +336,10 @@ impl AsyncExecute for TestTransaction {
 impl AsyncTransactional for TestConnection {
     type Transaction<'a> = TestTransaction;
     type Backend = TestBackend;
-    async fn begin_transaction(&mut self) -> QueryResult<Self::Transaction<'_>> {
+    async fn begin_transaction(
+        &mut self,
+        _options: TransactionOptions,
+    ) -> QueryResult<Self::Transaction<'_>> {
         Ok(TestTransaction::default())
     }
 }
@@ -341,7 +347,10 @@ impl AsyncTransactional for TestConnection {
 impl AsyncTransactional for TestTransaction {
     type Backend = TestBackend;
     type Transaction<'a> = TestTransaction;
-    async fn begin_transaction(&mut self) -> QueryResult<Self::Transaction<'_>> {
+    async fn begin_transaction(
+        &mut self,
+        _options: TransactionOptions,
+    ) -> QueryResult<Self::Transaction<'_>> {
         Ok(TestTransaction::default())
     }
 }

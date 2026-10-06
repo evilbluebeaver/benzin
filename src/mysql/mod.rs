@@ -20,8 +20,8 @@ use mysql_async::{
 pub use transaction::AsyncMysqlTransaction;
 
 use crate::{
-    AsyncConnection, AsyncExecute, AsyncTransactional, ExecuteDsl, LoadQuery, RunQueryDsl,
-    UpdateAndFetchResults, stmt_cache::CachedStatement,
+    AsyncConnection, AsyncExecute, AsyncTransactional, ExecuteDsl, IsolationLevel, LoadQuery,
+    RunQueryDsl, TransactionOptions, UpdateAndFetchResults, stmt_cache::CachedStatement,
 };
 
 mod cache;
@@ -31,6 +31,17 @@ mod serialize;
 mod transaction;
 
 use self::{error_helper::ErrorHelper, row::MysqlRow, serialize::ToSqlHelper};
+
+impl From<IsolationLevel> for mysql_async::IsolationLevel {
+    fn from(value: IsolationLevel) -> Self {
+        match value {
+            IsolationLevel::ReadUncommitted => Self::ReadUncommitted,
+            IsolationLevel::ReadCommitted => Self::ReadCommitted,
+            IsolationLevel::RepeatableRead => Self::RepeatableRead,
+            IsolationLevel::Serializable => Self::Serializable,
+        }
+    }
+}
 
 /// A connection to a MySQL database.
 ///
@@ -171,10 +182,22 @@ impl AsyncTransactional for AsyncMysqlConnection {
         = AsyncMysqlTransaction<'a>
     where
         Self: 'a;
-    async fn begin_transaction(&mut self) -> QueryResult<Self::Transaction<'_>> {
+    async fn begin_transaction(
+        &mut self,
+        options: TransactionOptions,
+    ) -> QueryResult<Self::Transaction<'_>> {
+        if options.deferred {
+            return Err(diesel::result::Error::QueryBuilderError(Box::new(
+                std::io::Error::other("MySQL does not support deferrable transactions"),
+            )));
+        }
+
+        let mut transaction_options = TxOpts::default();
+        transaction_options.with_isolation_level(options.isolation_level.map(Into::into));
+        transaction_options.with_readonly(options.read_only);
         let transaction = self
             .conn
-            .start_transaction(TxOpts::default())
+            .start_transaction(transaction_options)
             .await
             .inspect_err(|e| {
                 self.is_broken = e.is_fatal();
