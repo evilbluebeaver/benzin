@@ -166,9 +166,10 @@ impl<'a> BindCollector<'a, TestBackend> for TestBindCollector {
         TestBackend: HasSqlType<T>,
         U: ToSql<T, TestBackend> + ?Sized + 'a,
     {
-        let mut output =
-            diesel::serialize::Output::new(Vec::new(), metadata_lookup);
-        let is_null = bind.to_sql(&mut output).map_err(diesel::result::Error::SerializationError)?;
+        let mut output = diesel::serialize::Output::new(Vec::new(), metadata_lookup);
+        let is_null = bind
+            .to_sql(&mut output)
+            .map_err(diesel::result::Error::SerializationError)?;
         let bytes = output.into_inner();
         self.binds.push(match is_null {
             diesel::serialize::IsNull::Yes => None,
@@ -290,6 +291,16 @@ impl FromSql<Integer, TestBackend> for i32 {
         bytes: <TestBackend as Backend>::RawValue<'_>,
     ) -> diesel::deserialize::Result<Self> {
         Ok(bytes.parse()?)
+    }
+}
+
+impl ToSql<Text, TestBackend> for str {
+    fn to_sql<'b>(
+        &'b self,
+        out: &mut diesel::serialize::Output<'b, '_, TestBackend>,
+    ) -> diesel::serialize::Result {
+        out.set_value(self.as_bytes().to_vec());
+        Ok(diesel::serialize::IsNull::No)
     }
 }
 
