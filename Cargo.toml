@@ -13,7 +13,7 @@ description = "An async extension for Diesel the safe, extensible ORM and Query 
 rust-version = "1.94.0"
 
 [dependencies]
-diesel = { version = "2.3", default-features = false, features = ["i-implement-a-third-party-backend-and-opt-into-breaking-changes"]}
+diesel = { version = "2.4", default-features = false, features = ["i-implement-a-third-party-backend-and-opt-into-breaking-changes"]}
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 tokio-postgres = { version = "0.7", optional = true}
 tokio = { version = "1.53", optional = true}
@@ -22,12 +22,11 @@ mysql_common = {version = "0.38", optional = true, default-features = false, fea
 
 bb8 = {version = "0.9", optional = true}
 deadpool = {version = "0.13", optional = true, default-features = false, features = ["managed"] }
-thiserror = "2.0"
 
 [dev-dependencies]
 tokio = {version = "1.53", features = ["rt", "macros"]}
 chrono = "0.4"
-diesel = { version = "2.3", default-features = false,  features = ["chrono"]}
+diesel = { version = "2.4", default-features = false,  features = ["chrono"]}
 
 [features]
 default = []

@@ -1,12 +1,10 @@
-use std::io::Write;
-
 use diesel::{
     AsChangeset, QueryResult,
     backend::{Backend, DieselReserveSpecialization, SqlDialect, TrustedBackend, sql_dialect},
     deserialize::FromSql,
     query_builder::{
         AstPass, IntoUpdateTarget, LimitOffsetClause, QueryBuilder, QueryFragment,
-        bind_collector::RawBytesBindCollector,
+        bind_collector::BindCollector,
     },
     row::{Field, PartialRow, Row, RowIndex, RowSealed},
     serialize::ToSql,
@@ -126,6 +124,9 @@ impl SqlDialect for TestBackend {
         sql_dialect::aggregate_function_expressions::NoAggregateFunctionExpressions;
     type BuiltInWindowFunctionRequireOrder =
         sql_dialect::built_in_window_function_require_order::NoOrderRequired;
+    type BatchUpdateSupport = sql_dialect::batch_update_support::DoesNotSupportBatchUpdate;
+    type SqlFunctionParameterNotation =
+        sql_dialect::sql_function_parameter_notation::PositionalOrNamedNotation;
 }
 
 impl<A, B> QueryFragment<TestBackend> for LimitOffsetClause<A, B> {
@@ -148,9 +149,43 @@ impl QueryBuilder<TestBackend> for TestQueryBuilder {
     }
 }
 
+#[derive(Default)]
+pub struct TestBindCollector {
+    binds: Vec<Option<Vec<u8>>>,
+}
+
+impl<'a> BindCollector<'a, TestBackend> for TestBindCollector {
+    type Buffer = Vec<u8>;
+
+    fn push_bound_value<T, U>(
+        &mut self,
+        bind: &'a U,
+        metadata_lookup: &mut <TestBackend as TypeMetadata>::MetadataLookup,
+    ) -> QueryResult<()>
+    where
+        TestBackend: HasSqlType<T>,
+        U: ToSql<T, TestBackend> + ?Sized + 'a,
+    {
+        let mut output =
+            diesel::serialize::Output::new(Vec::new(), metadata_lookup);
+        let is_null = bind.to_sql(&mut output).map_err(diesel::result::Error::SerializationError)?;
+        let bytes = output.into_inner();
+        self.binds.push(match is_null {
+            diesel::serialize::IsNull::Yes => None,
+            diesel::serialize::IsNull::No => Some(bytes),
+        });
+        Ok(())
+    }
+
+    fn push_null_value(&mut self, _metadata: ()) -> QueryResult<()> {
+        self.binds.push(None);
+        Ok(())
+    }
+}
+
 impl Backend for TestBackend {
     type QueryBuilder = TestQueryBuilder;
-    type BindCollector<'a> = RawBytesBindCollector<Self>;
+    type BindCollector<'a> = TestBindCollector;
     type RawValue<'a> = String;
 }
 
@@ -263,7 +298,7 @@ impl ToSql<Integer, TestBackend> for i32 {
         &'b self,
         out: &mut diesel::serialize::Output<'b, '_, TestBackend>,
     ) -> diesel::serialize::Result {
-        out.write_all(&self.to_ne_bytes())?;
+        out.set_value(self.to_ne_bytes().to_vec());
         Ok(diesel::serialize::IsNull::No)
     }
 }
